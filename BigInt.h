@@ -2,7 +2,9 @@
 #include <iostream>
 #include <string>
 #include <math.h>
-#include <cstdint> 
+#include <cstdint>
+#include <cstring>
+#include <algorithm>
 const int Osn = 1000;
 int sp;
 class BigInt {
@@ -26,7 +28,6 @@ public:
  data[++size] = num % Osn;
  num /= Osn;
  }
-10
  }
  BigInt(const BigInt& other) {
  size = other.size;
@@ -62,7 +63,6 @@ public:
  }
  return *this;
  }
-11
  
  BigInt& operator=(BigInt&& other) noexcept {
  if (this != &other) { 
@@ -83,27 +83,17 @@ public:
  }
  friend std::istream& operator>>(std::istream& is, BigInt& num) {
  num = BigInt();
- char ch;
- is.get(ch);
- if (ch == '-') {
- num.negative = true;
- is.get(ch);
+ std::string digits;
+ if (!(is >> digits)) return is;
+ if (digits.size() > 2997 || digits.find_first_not_of("0123456789") != std::string::npos) {
+ is.setstate(std::ios::failbit);
+ return is;
  }
- while (ch < '0' || ch > '9') {
- is.get(ch);
+ for (int end = static_cast<int>(digits.size()); end > 0; end -= 3) {
+ int start = std::max(0, end - 3);
+ num.data[++num.size] = std::stoi(digits.substr(start, end - start));
  }
- while (ch >= '0' && ch <= '9') {
- for (int i = num.size; i >= 1; i--) {
- num.data[i + 1] += num.data[i] * 10 / Osn;
-12
- num.data[i] = num.data[i] * 10 % Osn;
- }
- num.data[1] = num.data[1] + (ch - '0');
- if (num.data[num.size + 1] > 0) {
- num.size++;
- }
- is.get(ch);
- }
+ while (num.size > 0 && num.data[num.size] == 0) num.size--;
  return is;
  }
  friend std::ostream& operator<<(std::ostream& os, const BigInt& num) {
@@ -126,7 +116,6 @@ public:
  return os;
  }
  BigInt operator*(const BigInt& B) const {
-13
  BigInt result;
  if (negative && !B.negative || B.negative && !negative)
  {
@@ -141,7 +130,7 @@ public:
  {
  for (int j = 1; j <= B.size; j++)
  {
- dv = long long int(data[i]) * B.data[j] + result.data[i + j - 1];
+ dv = static_cast<long long>(data[i]) * B.data[j] + result.data[i + j - 1];
  result.data[i + j] += int(dv / Osn);
  result.data[i + j - 1] = int(dv % Osn);
  }
@@ -164,7 +153,6 @@ public:
  result.negative = false;
  }
  K = std::abs(K);
-14
  for (int i = 0; i <= size; i++)
  {
  result.data[i + 1] = (int(data[i]) * K + result.data[i]) / Osn;
@@ -205,7 +193,6 @@ public:
  result.negative = negative;
  }
  else {
-15
  BigInt temp = *this;
  temp.Negate();
  result = other - temp;
@@ -235,7 +222,6 @@ public:
  if ((negative && B.negative) || (!negative && B.negative))
  {
  return (A + B);
-16
  }
  int i, j, sd = 0;
  for (i = 1; i <= size; i++)
@@ -253,7 +239,7 @@ public:
  }
  }
  i = A.size;
- while (i > 1 && A.data[i] == 0)
+ while (i > 0 && A.data[i] == 0)
  {
  i--;
  }
@@ -261,6 +247,7 @@ public:
  return A;
  }
  bool operator==(const BigInt& B) const {
+ if (size != B.size || negative != B.negative) return false;
  
  for (int i = size; i >= 0; i--) {
  if (data[i] != B.data[i]) {
@@ -270,12 +257,7 @@ public:
  return true;
  }
  bool operator==(int right) const {
- BigInt temp;
- temp.data[0] = right;
-17
- temp.size = 0;
- temp.negative = (right < 0);
- return (*this == temp);
+ return (*this == BigInt(right));
  }
  bool operator!=(const BigInt& B) const {
  return !(*this == B);
@@ -313,7 +295,6 @@ public:
  return false;
  }
  }
-18
  }
  bool operator<=(const BigInt& right) const {
  return (*this < right || *this == right);
@@ -339,7 +320,7 @@ public:
  }
  }
  i = A.size;
- while (i > 1 && A.data[i] == 0) 
+ while (i > 0 && A.data[i] == 0)
  {
  i--;
  }
@@ -352,7 +333,6 @@ public:
  }
  else if (A.size < (B.size + sdvig)) {
  return 1;
-19
  }
  else {
  i = A.size;
@@ -393,16 +373,9 @@ public:
  break;
  }
  }
-20
  K = ((Up + Down) / 2);
  C = B * K;
- if (More(Ost, C, 0) == 0) {
  Sub(Ost, C, sp);
- }
- else {
- Sub(C, Ost, sp);
- Ost = C;
- }
  return (Up + Down) / 2;
  }
  void MakeDel(BigInt A, BigInt B, BigInt& Res, BigInt& Ost)
@@ -432,7 +405,6 @@ public:
  {
  Res.negative = true;
  }
-21
  switch (More(*this, B, 0))
  {
  case 0:
@@ -450,7 +422,7 @@ public:
  }
  BigInt operator/(BigInt B)
  {
- if (B.data[1] == 0)
+ if (B.size == 0 || (B.size == 1 && B.data[1] == 0))
  {
  return 0;
  }
@@ -473,7 +445,6 @@ public:
  break;
  case 2:
  Res.data[1] = 1;
-22
  Res.size = 1;
  break;
  }
@@ -505,4 +476,4 @@ public:
  data = nullptr; 
  }
  }
-}
+};
