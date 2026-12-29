@@ -1,22 +1,22 @@
 #include <algorithm>
 #include <iostream>
 #include <locale.h>
+#include <utility>
 #include <vector>
 #include "BigInt.h"
 using namespace std;
 vector<BigInt> PolyodicCode(BigInt number, BigInt* bases, int size) {
 	vector<BigInt> res(size);
 	for (int i = 0; i < size && number != 0; i++) {
-		res[i] = number % bases[i];
-		number = number / bases[i];
+		number = number.Divide(bases[i], res[i]);
 	}
 	return res;
 }
 bool PairCoPrime(BigInt a, BigInt b) {
 	while (b != 0) {
 		BigInt tmp = a % b;
-		a = b;
-		b = tmp;
+		a = std::move(b);
+		b = std::move(tmp);
 	}
 	return a == 1;
 }

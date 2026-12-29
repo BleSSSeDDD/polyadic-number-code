@@ -1,12 +1,12 @@
 #pragma once
 #include <iostream>
 #include <string>
+#include <stdexcept>
 #include <math.h>
 #include <cstdint>
 #include <cstring>
 #include <algorithm>
 const int Osn = 1000;
-int sp;
 class BigInt {
 public:
  int* data;
@@ -23,10 +23,10 @@ public:
  std::fill(data, data + 1000, 0);
  size = 0;
  negative = (num < 0);
- num = std::abs(num);
- while (num > 0) {
- data[++size] = num % Osn;
- num /= Osn;
+ long long value = std::abs(static_cast<long long>(num));
+ while (value > 0) {
+ data[++size] = value % Osn;
+ value /= Osn;
  }
  }
  BigInt(const BigInt& other) {
@@ -298,7 +298,7 @@ public:
  bool operator>=(const BigInt& right) const {
  return !(*this < right);
  }
- void Sub(BigInt& A, BigInt B, int sp)
+ void Sub(BigInt& A, const BigInt& B, int sp)
  {
  int i, j;
  for (i = 1; i <= B.size; i++)
@@ -371,12 +371,34 @@ public:
  Sub(Ost, C, sp);
  return (Up + Down) / 2;
  }
- void MakeDel(BigInt A, BigInt B, BigInt& Res, BigInt& Ost)
+ BigInt Divide(BigInt& B, BigInt& Ost)
  {
- int sp;
- Ost = A;
- sp = A.size - B.size;
- if (More(A, B, sp) == 1)
+ BigInt Res;
+ if (B.size == 0 || (B.size == 1 && B.data[1] == 0))
+ {
+ throw std::domain_error("division by zero");
+ }
+ if (B.size == 1)
+ {
+ int carry = 0;
+ Res.size = size;
+ for (int i = size; i > 0; --i) {
+ int cur = carry * Osn + data[i];
+ Res.data[i] = cur / B.data[1];
+ carry = cur % B.data[1];
+ }
+ while (Res.size > 0 && Res.data[Res.size] == 0) Res.size--;
+ Res.negative = Res.size > 0 && negative != B.negative;
+ Ost = BigInt(negative ? -carry : carry);
+ return Res;
+ }
+ Ost = *this;
+ if (More(*this, B, 0) == 1)
+ {
+ return Res;
+ }
+ int sp = size - B.size;
+ if (More(*this, B, sp) == 1)
  {
  sp--;
  }
@@ -386,82 +408,23 @@ public:
  Res.data[sp + 1] = FindBin(Ost, B, sp);
  sp--;
  }
+ Res.negative = negative != B.negative;
+ if (Ost.size == 0) Ost.negative = false;
+ return Res;
  }
  BigInt operator%(BigInt& B)
  {
- BigInt Res, Ost;
- if ((negative && B.negative) || !(negative && B.negative))
- {
- Res.negative = false;
- }
- else
- {
- Res.negative = true;
- }
- switch (More(*this, B, 0))
- {
- case 0:
- MakeDel(*this, B, Res, Ost);
- break;
- case 1:
- Ost = *this;
- break;
- case 2:
- Res.data[1] = 1;
- Res.size = 1;
- break;
- }
+ BigInt Ost;
+ Divide(B, Ost);
  return Ost;
  }
  BigInt operator/(BigInt B)
  {
- if (B.size == 0 || (B.size == 1 && B.data[1] == 0))
- {
- return 0;
- }
- BigInt Res, Ost;
- if ((negative && B.negative) || !(negative && B.negative))
- {
- Res.negative = false;
- }
- else
- {
- Res.negative = true;
- }
- switch (More(*this, B, 0))
- {
- case 0:
- MakeDel(*this, B, Res, Ost);
- break;
- case 1:
- Ost = *this;
- break;
- case 2:
- Res.data[1] = 1;
- Res.size = 1;
- break;
- }
- return Res;
+ BigInt Ost;
+ return Divide(B, Ost);
  }
  BigInt operator/(int b) {
- if (b == 0) {
- return BigInt(0);
- }
- int carry = 0;
- BigInt result;
- result.size = size; 
- for (int i = result.size; i > 0; i--) {
- long long cur = data[i] + carry * Osn;
- result.data[i] = static_cast<int>(cur / b);
- carry = static_cast<int>(cur % b);
- }
- if (carry >= b) {
- result.data[result.size] += 1;
- }
- while (result.size > 1 && result.data[result.size - 1] == 0) {
- result.size--;
- }
- return result;
+ return *this / BigInt(b);
  }
  ~BigInt() {
  if (data != nullptr) {
