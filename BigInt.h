@@ -117,14 +117,7 @@ public:
  }
  BigInt operator*(const BigInt& B) const {
  BigInt result;
- if (negative && !B.negative || B.negative && !negative)
- {
- result.negative = true;
- }
- else
- {
- result.negative = false;
- }
+ result.negative = negative != B.negative;
  long long dv;
  for (int i = 1; i <= size; i++)
  {
@@ -223,7 +216,7 @@ public:
  {
  return (A + B);
  }
- int i, j, sd = 0;
+ int i, sd = 0;
  for (i = 1; i <= size; i++)
  {
  int cur = int(A.data[i]) - int(B.data[i]) - sd;

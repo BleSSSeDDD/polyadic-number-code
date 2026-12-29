@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <iostream>
 #include <locale.h>
 #include <vector>
@@ -5,7 +6,7 @@
 using namespace std;
 vector<BigInt> PolyodicCode(BigInt number, BigInt* bases, int size) {
 	vector<BigInt> res(size);
-	for (int i = 0; i < size; i++) {
+	for (int i = 0; i < size && number != 0; i++) {
 		res[i] = number % bases[i];
 		number = number / bases[i];
 	}
@@ -27,17 +28,6 @@ int NotCoPrime(BigInt* bases, int n) {
 	}
 	return 0;
 }
-void bubbleSort(BigInt arr[], int n) {
-	for (int i = 0; i < n - 1; i++) {
-		for (int j = 0; j < n - i - 1; j++) {
-			if (arr[j] > arr[j + 1]) {
-				BigInt temp = arr[j];
-				arr[j] = arr[j + 1];
-				arr[j + 1] = temp;
-			}
-		}
-	}
-}
 int main() {
 	setlocale(LC_ALL, "Russian");
 	BigInt number;
@@ -48,18 +38,18 @@ int main() {
 		return 1;
 	}
 	vector<BigInt> bases(size);
-	BigInt err = 1;
+	BigInt limit = 1;
 	cout << "Введите основания: " << endl;
 	for (int i = 0; i < size; i++) {
 		if (!(cin >> bases[i]) || bases[i] <= 1) {
 			cout << "Основания должны быть больше единицы!" << endl;
 			return 1;
 		}
-		if (err.size + bases[i].size >= 1000) {
+		if (limit.size + bases[i].size >= 1000) {
 			cout << "Слишком большое произведение оснований!" << endl;
 			return 1;
 		}
-		err = err * bases[i];
+		limit = limit * bases[i];
 	}
 	if (NotCoPrime(bases.data(), size)) {
 		cout << "Основания должны быть взаимно просты! " << endl;
@@ -70,11 +60,11 @@ int main() {
 		cout << "Число должно быть натуральным!" << endl;
 		return 1;
 	}
-	if (number >= err) {
+	if (number >= limit) {
 		cout << "Слишком большое число! " << endl;
 		return 1;
 	}
-	bubbleSort(bases.data(), size);
+	sort(bases.begin(), bases.end());
 	vector<BigInt> res = PolyodicCode(number, bases.data(), size);
 	cout << "Ответ: (";
 	for (int i = 0; i < size; i++) {
