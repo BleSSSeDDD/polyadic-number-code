@@ -1,9 +1,8 @@
 #include <algorithm>
 #include <iostream>
 #include <locale.h>
-#include <utility>
 #include <vector>
-#include "BigInt.h"
+#include "Bases.h"
 using namespace std;
 vector<BigInt> PolyodicCode(BigInt number, BigInt* bases, int size) {
 	vector<BigInt> res(size);
@@ -11,22 +10,6 @@ vector<BigInt> PolyodicCode(BigInt number, BigInt* bases, int size) {
 		number = number.Divide(bases[i], res[i]);
 	}
 	return res;
-}
-bool PairCoPrime(BigInt a, BigInt b) {
-	while (b != 0) {
-		BigInt tmp = a % b;
-		a = std::move(b);
-		b = std::move(tmp);
-	}
-	return a == 1;
-}
-int NotCoPrime(BigInt* bases, int n) {
-	for (int i = 0; i < n - 1; i++) {
-		for (int j = i + 1; j < n; j++) {
-			if (!PairCoPrime(bases[i], bases[j])) return 1;
-		}
-	}
-	return 0;
 }
 int main() {
 	setlocale(LC_ALL, "Russian");
